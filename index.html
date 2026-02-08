@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Greeting Generator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-gradient-start: #667eea;
+      --bg-gradient-end: #764ba2;
+      --card-bg: white;
+      --text-primary: #333;
+      --text-secondary: #666;
+      --text-muted: #999;
+      --input-border: #e0e0e0;
+      --result-bg-start: #ffecd2;
+      --result-bg-end: #fcb69f;
+      --history-bg: #f8f9fa;
+    }
+
+    body.dark-mode {
+      --bg-gradient-start: #1a1a2e;
+      --bg-gradient-end: #16213e;
+      --card-bg: #0f3460;
+      --text-primary: #e0e0e0;
+      --text-secondary: #b0b0b0;
+      --text-muted: #808080;
+      --input-border: #533483;
+      --result-bg-start: #533483;
+      --result-bg-end: #16213e;
+      --history-bg: #1a1a2e;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+      min-height: 100vh;
+      padding: 20px;
+      transition: all 0.3s ease;
+      color: var(--text-primary);
+    }
+
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .header-controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 20px;
+      gap: 10px;
+    }
+
+    .theme-toggle {
+      background: var(--card-bg);
+      border: 2px solid var(--input-border);
+      border-radius: 25px;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 1.2em;
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      margin-bottom: 20px;
+      animation: slideIn 0.5s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-secondary);
+      margin-bottom: 30px;
+    }
+
+    .wallet-info {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .wallet-address {
+      font-size: 0.9em;
+    }
+
+    .wallet-balance {
+      font-size: 1em;
+      font-weight: bold;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 5px 15px;
+      border-radius: 20px;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 15px;
+      margin: 10px 0;
+      font-size: 16px;
+      border: 2px solid var(--input-border);
+      border-radius: 10px;
+      transition: all 0.3s ease;
+      background: var(--card-bg);
+      color: var(--text-primary);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #connectBtn {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .result-container {
+      position: relative;
+    }
+
+    #result {
+      background: linear-gradient(135deg, var(--result-bg-start) 0%, var(--result-bg-end) 100%);
+      padding: 20px;
+      border-radius: 15px;
+      min-height: 100px;
+      font-size: 1.2em;
+      line-height: 1.6;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    #result:empty::before {
+      content: 'Your AI-generated greeting will appear here...';
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 10px;
+      width: auto;
+      font-size: 14px;
+      margin: 0;
+      background: #667eea;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      background: #764ba2;
+    }
+
+    .share-btn {
+      background: #25D366;
+    }
+
+    .share-btn:hover:not(:disabled) {
+      background: #128C7E;
+    }
+
+    .twitter-btn {
+      background: #1DA1F2;
+    }
+
+    .twitter-btn:hover:not(:disabled) {
+      background: #0d8bd9;
+    }
+
+    #status {
+      color: #667eea;
+      font-weight: bold;
+      margin: 15px 0;
+      text-align: center;
+      min-height: 24px;
+    }
+
+    #error {
+      color: #f5576c;
+      margin: 15px 0;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      display: none;
+      width: 50px;
+      height: 50px;
+      margin: 20px auto;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    .spinner.active {
+      display: block;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Transaction History */
+    .history-container {
+      margin-top: 20px;
+    }
+
+    .history-title {
+      font-size: 1.5em;
+      color: #667eea;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .history-item {
+      background: var(--history-bg);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border-left: 4px solid #667eea;
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .history-theme {
+      font-weight: bold;
+      color: #667eea;
+      margin-bottom: 5px;
+    }
+
+    .history-message {
+      color: var(--text-secondary);
+      font-size: 0.95em;
+      margin-bottom: 5px;
+    }
+
+    .history-time {
+      font-size: 0.8em;
+      color: var(--text-muted);
+    }
+
+    .empty-history {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 30px;
+      font-style: italic;
+    }
+
+    /* Share Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--card-bg);
+      padding: 30px;
+      border-radius: 20px;
+      max-width: 400px;
+      width: 90%;
+      animation: modalSlide 0.3s ease-out;
+    }
+
+    @keyframes modalSlide {
+      from {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-title {
+      font-size: 1.5em;
+      margin-bottom: 20px;
+      text-align: center;
+      color: #667eea;
+    }
+
+    .share-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .close-modal {
+      margin-top: 15px;
+      background: #999;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-controls">
+      <button class="theme-toggle" id="themeToggle">🌙</button>
+    </div>
+
+    <div class="card">
+      <h1>✨ GenLayer AI Greeting ✨</h1>
+      <p class="subtitle">Generate personalized AI greetings with any vibe!</p>
+
+      <div id="walletInfo" style="display: none;" class="wallet-info">
+        <div class="wallet-address" id="connectedAddress"></div>
+        <div class="wallet-balance" id="walletBalance">Balance: Loading...</div>
+      </div>
+
+      <button id="connectBtn">🔗 Connect Wallet</button>
+      <input id="theme" placeholder="Enter theme (e.g., 'crypto adventure', 'birthday party')" />
+      <button id="generateBtn">🎨 Generate Greeting</button>
+
+      <div id="status"></div>
+      <div id="error"></div>
+      <div class="spinner" id="spinner"></div>
+
+      <div class="result-container">
+        <div id="result"></div>
+        <div class="action-buttons" id="actionButtons" style="display: none;">
+          <button class="action-btn" id="copyBtn">📋 Copy</button>
+          <button class="action-btn share-btn" id="shareBtn">📤 Share</button>
+          <button class="action-btn twitter-btn" id="twitterBtn">🐦 Tweet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card history-container">
+      <h2 class="history-title">📜 Transaction History</h2>
+      <div id="historyList">
+        <div class="empty-history">No greetings generated yet. Start by connecting your wallet and generating one!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Modal -->
+  <div class="modal" id="shareModal">
+    <div class="modal-content">
+      <h3 class="modal-title">Share Your Greeting</h3>
+      <div class="share-options">
+        <button class="action-btn share-btn" id="whatsappShare">WhatsApp</button>
+        <button class="action-btn" id="facebookShare">Facebook</button>
+        <button class="action-btn twitter-btn" id="twitterShare">Twitter</button>
+        <button class="action-btn" id="linkedinShare">LinkedIn</button>
+      </div>
+      <button class="action-btn close-modal" id="closeModal">Close</button>
+    </div>
+  </div>
+
+<script type="module">
+  import { createClient } from 'genlayer-js';
+  import { studionet } from 'genlayer-js/chains';
+
+  let client;
+  let connectedAccount;
+  const CONTRACT = '0xf89060D02aeAfb7Ec8185d14f9D4Ba00572809f1';
+  let history = JSON.parse(localStorage.getItem('greetingHistory') || '[]');
+  let currentGreeting = '';
+
+  // Dark mode
+  const darkMode = localStorage.getItem('darkMode') === 'true';
+  if (darkMode) {
+    document.body.classList.add('dark-mode');
+    document.getElementById('themeToggle').innerText = '☀️';
+  }
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    document.getElementById('themeToggle').innerText = isDark ? '☀️' : '🌙';
+    localStorage.setItem('darkMode', isDark);
+  });
+
+  // Display history on load
+  displayHistory();
+
+  // Get wallet balance
+  async function getBalance(address) {
+    try {
+      const balance = await window.ethereum.request({
+        method: 'eth_getBalance',
+        params: [address, 'latest']
+      });
+      const balanceInEth = parseInt(balance, 16) / 1e18;
+      return balanceInEth.toFixed(4);
+    } catch (error) {
+      console.error('Error fetching balance:', error);
+      return '0.0000';
+    }
+  }
+
+  // Connect wallet function
+  async function connectWallet() {
+    if (!window.ethereum) {
+      alert('Please install MetaMask!');
+      return;
+    }
+
+    try {
+      const accounts = await window.ethereum.request({ 
+        method: 'eth_requestAccounts' 
+      });
+      
+      connectedAccount = accounts[0];
+      
+      client = createClient({
+        chain: studionet,
+        account: connectedAccount
+      });
+
+      const balance = await getBalance(connectedAccount);
+
+      document.getElementById('walletInfo').style.display = 'flex';
+      document.getElementById('connectedAddress').innerHTML = `
+        <strong>Connected:</strong> ${connectedAccount.substring(0, 6)}...${connectedAccount.substring(38)}
+      `;
+      document.getElementById('walletBalance').innerText = `💰 ${balance} ETH`;
+      document.getElementById('status').innerText = '✅ Wallet connected successfully!';
+      document.getElementById('generateBtn').disabled = false;
+      document.getElementById('connectBtn').style.display = 'none';
+      
+      setTimeout(() => {
+        document.getElementById('status').innerText = '';
+      }, 3000);
+      
+    } catch (error) {
+      document.getElementById('error').innerText = 'Failed to connect wallet: ' + error.message;
+    }
+  }
+
+  async function generate() {
+    if (!client) {
+      alert('Please connect your wallet first!');
+      return;
+    }
+
+    const theme = document.getElementById('theme').value.trim();
+    
+    if (!theme) {
+      alert('Please enter a theme!');
+      return;
+    }
+
+    document.getElementById('status').innerText = '🎨 Generating your greeting...';
+    document.getElementById('error').innerText = '';
+    document.getElementById('spinner').classList.add('active');
+    document.getElementById('generateBtn').disabled = true;
+    document.getElementById('actionButtons').style.display = 'none';
+
+    try {
+      const txHash = await client.writeContract({
+        address: CONTRACT,
+        functionName: 'generate_greeting',
+        args: [theme]
+      });
+
+      document.getElementById('status').innerText = '⏳ Transaction sent! Waiting for confirmation...';
+
+      // Poll for result
+      let greeting;
+      for (let i = 0; i < 15; i++) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        try {
+          greeting = await client.readContract({
+            address: CONTRACT,
+            functionName: 'get_message'
+          });
+          
+          break;
+        } catch (e) {
+          console.log('Waiting for transaction...');
+        }
+      }
+
+      currentGreeting = greeting;
+      document.getElementById('result').innerText = greeting;
+      document.getElementById('actionButtons').style.display = 'flex';
+      document.getElementById('status').innerText = '✨ Success! Your greeting is ready!';
+      document.getElementById('spinner').classList.remove('active');
+      document.getElementById('generateBtn').disabled = false;
+
+      // Add to history
+      addToHistory(theme, greeting);
+
+      setTimeout(() => {
+        document.getElementById('status').innerText = '';
+      }, 5000);
+
+    } catch (err) {
+      document.getElementById('error').innerText = '❌ Error: ' + (err.message || err);
+      document.getElementById('status').innerText = '';
+      document.getElementById('spinner').classList.remove('active');
+      document.getElementById('generateBtn').disabled = false;
+    }
+  }
+
+  function addToHistory(theme, message) {
+    const historyItem = {
+      theme: theme,
+      message: message,
+      timestamp: new Date().toLocaleString()
+    };
+
+    history.unshift(historyItem);
+    if (history.length > 10) history.pop();
+
+    localStorage.setItem('greetingHistory', JSON.stringify(history));
+    displayHistory();
+  }
+
+  function displayHistory() {
+    const historyList = document.getElementById('historyList');
+    
+    if (history.length === 0) {
+      historyList.innerHTML = '<div class="empty-history">No greetings generated yet. Start by connecting your wallet and generating one!</div>';
+      return;
+    }
+
+    historyList.innerHTML = history.map(item => `
+      <div class="history-item">
+        <div class="history-theme">🎭 Theme: ${item.theme}</div>
+        <div class="history-message">${item.message}</div>
+        <div class="history-time">⏰ ${item.timestamp}</div>
+      </div>
+    `).join('');
+  }
+
+  function copyToClipboard() {
+    const text = document.getElementById('result').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const originalText = document.getElementById('copyBtn').innerText;
+      document.getElementById('copyBtn').innerText = '✅ Copied!';
+      setTimeout(() => {
+        document.getElementById('copyBtn').innerText = originalText;
+      }, 2000);
+    });
+  }
+
+  function shareToTwitter() {
+    const text = encodeURIComponent(currentGreeting + '\n\n✨ Generated with GenLayer AI');
+    window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
+  }
+
+  function openShareModal() {
+    document.getElementById('shareModal').classList.add('active');
+  }
+
+  function closeShareModal() {
+    document.getElementById('shareModal').classList.remove('active');
+  }
+
+  // Share functions
+  function shareToWhatsApp() {
+    const text = encodeURIComponent(currentGreeting + '\n\n✨ Generated with GenLayer AI');
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+  }
+
+  function shareToFacebook() {
+    const url = encodeURIComponent(window.location.href);
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}&quote=${encodeURIComponent(currentGreeting)}`, '_blank');
+  }
+
+  function shareToLinkedIn() {
+    const url = encodeURIComponent(window.location.href);
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank');
+  }
+
+  // Event listeners
+  document.getElementById('connectBtn').addEventListener('click', connectWallet);
+  document.getElementById('generateBtn').disabled = true;
+  document.getElementById('generateBtn').addEventListener('click', generate);
+  document.getElementById('copyBtn').addEventListener('click', copyToClipboard);
+  document.getElementById('shareBtn').addEventListener('click', openShareModal);
+  document.getElementById('twitterBtn').addEventListener('click', shareToTwitter);
+  document.getElementById('closeModal').addEventListener('click', closeShareModal);
+  document.getElementById('whatsappShare').addEventListener('click', () => {
+    shareToWhatsApp();
+    closeShareModal();
+  });
+  document.getElementById('facebookShare').addEventListener('click', () => {
+    shareToFacebook();
+    closeShareModal();
+  });
+  document.getElementById('twitterShare').addEventListener('click', () => {
+    shareToTwitter();
+    closeShareModal();
+  });
+  document.getElementById('linkedinShare').addEventListener('click', () => {
+    shareToLinkedIn();
+    closeShareModal();
+  });
+
+  // Close modal on outside click
+  document.getElementById('shareModal').addEventListener('click', (e) => {
+    if (e.target.id === 'shareModal') {
+      closeShareModal();
+    }
+  });
+
+  // Allow Enter key to generate
+  document.getElementById('theme').addEventListener('keypress', (e) => {
+    if (e.key === 'Enter' && !document.getElementById('generateBtn').disabled) {
+      generate();
+    }
+  });
+</script>
+</body>
+</html>
